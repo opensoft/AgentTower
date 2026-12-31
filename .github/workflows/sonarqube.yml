@@ -71,8 +71,11 @@ jobs:
           # against the source tree.
           python -m pip install -e '.[test]'
 
-      - name: Run unit tests with coverage
-        # Unit-only — the integration suite needs the `agenttower`
+      - name: Run unit + contract tests with coverage
+        # Unit + contract. FEAT-013's managed-session tests live mostly
+        # in tests/contract (in-process, no daemon harness), so leaving
+        # it out under-reports coverage.
+        # Integration is excluded — that suite needs the `agenttower`
         # console scripts on PATH (provided by the editable install)
         # but ALSO an isolated daemon harness that spawns processes,
         # which is too heavy + flaky for the main Sonar gate. The
@@ -85,7 +88,7 @@ jobs:
           # local `pytest tests/unit`; enforced here exactly once in CI.
           AGENTTOWER_RUN_SC004_REGRESSION: "1"
         run: |
-          python -m pytest tests/unit \
+          python -m pytest tests/unit tests/contract \
             --cov \
             --cov-report=xml \
             --cov-report=term \
