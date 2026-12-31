@@ -71,6 +71,8 @@ import re
 from pathlib import Path
 from typing import Callable, Final, Optional
 
+from ..config_doctor.runtime_detect import CGROUP_PREFIXES
+
 # A matcher mapping a raw, kernel-derived container id (the cgroup hash,
 # 12- or 64-char hex) to the canonical ``container_id`` recorded in the
 # FEAT-003 registry, or ``None`` when it does not uniquely match a
@@ -88,16 +90,15 @@ UNRESOLVED_PEER: Final[str] = "<unresolved>"
 
 
 # Cgroup line patterns we recognize as "this pid is in a container".
-# Kept in sync with :data:`config_doctor.runtime_detect.CGROUP_PREFIXES`
-# at the time of writing.
+# Built on the shared ``CGROUP_PREFIXES`` that ``_peer_is_host_process``
+# checks, so a peer that check calls a container is never reported as a
+# host here; the extras cover systemd-managed Docker scopes and Podman.
+# ``_CGROUP_ID_RE`` below only extracts Docker ids, so any other runtime
+# is "in a container, identity unknown" → UNRESOLVED_PEER (fail closed).
 _CGROUP_CONTAINER_PREFIXES: Final[tuple[str, ...]] = (
-    "/docker/",
-    "/docker-",
+    *CGROUP_PREFIXES,
     "docker-",
-    "/system.slice/docker-",
     "/podman/",
-    "/lxc/",
-    "/kubepods/",
 )
 
 # Docker container id hashes are 12 or 64 hex chars; we accept either.

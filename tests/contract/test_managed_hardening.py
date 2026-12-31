@@ -385,6 +385,35 @@ def test_review1_peer_resolver_unmatched_cgroup_fails_closed(
     ) == UNRESOLVED_PEER
 
 
+@pytest.mark.parametrize(
+    "cgroup_line",
+    [
+        "0::/containerd/" + "f" * 64,
+        "0::/kubepods/burstable/pod-1/" + "f" * 64,
+        "0::/lxc/" + "f" * 64,
+        "0::/podman/" + "f" * 64,
+    ],
+)
+def test_peer_resolver_non_docker_container_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, cgroup_line: str
+) -> None:
+    """A container known only by a non-Docker cgroup (no marker file) has
+    no extractable id → UNRESOLVED_PEER, never ``None`` (host), which
+    would lift the R12 cross-container gate."""
+    import agenttower.agents.peer_detection as pd
+
+    monkeypatch.delenv("AGENTTOWER_TEST_FORCE_HOST_PEER", raising=False)
+    pid = 4545
+    base = tmp_path / "proc" / str(pid)
+    (base / "root").mkdir(parents=True)
+    (base / "cgroup").write_text(cgroup_line + "\n")
+    _patch_proc_root(monkeypatch, pd, tmp_path)
+    assert (
+        pd.resolve_peer_container_id(pid, container_matcher=lambda raw: raw)
+        == pd.UNRESOLVED_PEER
+    )
+
+
 # ─── M3: idempotency_key validation ───────────────────────────────────
 
 
