@@ -75,8 +75,9 @@ def new_session(
 
     ``working_dir`` is applied via tmux's ``-c`` flag (no shell). The
     daemon NEVER uses ``-c "cd /foo && exec ..."`` style shell-prefixed
-    commands — Principle III safety. Working dir is the only path token
-    that ``shlex.quote`` runs over, defensively.
+    commands — Principle III safety. The path is passed as its own argv
+    token, unquoted; a caller that ever has to forward it through a shell
+    must use :func:`quote_for_shell`.
     """
     argv: list[str] = ["new-session", "-d", "-s", session_name, "-n", window_name]
     if working_dir is not None:

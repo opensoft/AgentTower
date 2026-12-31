@@ -401,7 +401,7 @@ class FakeTmuxAdapter:
     ) -> str:
         if direction not in ("h", "v"):
             raise TmuxError(
-                code=_errors.DOCKER_EXEC_FAILED,
+                code=_errors.VALUE_OUT_OF_SET,
                 message=f"split direction must be 'h' or 'v', got {direction!r}",
                 container_id=container_id,
                 tmux_socket_path=socket_path,

@@ -12,7 +12,9 @@ import subprocess
 
 import pytest
 
+from agenttower.managed_sessions._retry import TRANSIENT_FAILURE_CODES
 from agenttower.tmux.adapter import TmuxError
+from agenttower.tmux.fakes import FakeTmuxAdapter
 from agenttower.tmux.subprocess_adapter import SubprocessTmuxAdapter
 
 
@@ -89,13 +91,20 @@ def test_split_window_includes_direction_flag() -> None:
     assert "feat013" in calls[0]
 
 
-def test_split_window_rejects_bad_direction() -> None:
-    adapter, _ = _adapter_with_run(0, stdout="%5")
-    with pytest.raises(TmuxError):
-        adapter.split_window(
+@pytest.mark.parametrize("fake", [False, True])
+def test_split_window_rejects_bad_direction(fake: bool) -> None:
+    """A bad direction is a caller error: it never reaches tmux and its
+    code must not be one the FR-013 retry loop treats as transient."""
+    adapter, calls = _adapter_with_run(0, stdout="%5")
+    target = FakeTmuxAdapter() if fake else adapter
+    with pytest.raises(TmuxError) as exc:
+        target.split_window(
             container_id="c1", bench_user="u", socket_path="/s",
             session_name="s", direction="x", launch_argv=(),
         )
+    assert exc.value.code == "value_out_of_set"
+    assert exc.value.code not in TRANSIENT_FAILURE_CODES
+    assert calls == []
 
 
 def test_has_session_true_on_zero_exit() -> None:
